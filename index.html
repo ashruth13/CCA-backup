@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <title>Color Contrast Analyzer</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
+  <meta name="application-name" content="CCA" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CCA" />
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <script>
+    const manifest = {
+      name: "Color Contrast Analyzer",
+      short_name: "CCA",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#ffffff",
+      theme_color: "#1e293b",
+      icons: [{ src: "./logo.png", sizes: "192x192", type: "image/png" }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = URL.createObjectURL(blob);
+    document.currentScript.after(link);
+  </script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #fff;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: linear-gradient(90deg, #1e293b 0%, #334155 100%);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .topbar span {
+      color: #f1f5f9;
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .content {
+      flex: 1;
+      padding: 16px 20px;
+      max-width: 600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .section {
+      padding: 14px 0;
+      border-bottom: 1px solid #e4e7ec;
+    }
+    .section-label {
+      font-size: 13px; font-weight: 700; color: #111827;
+      letter-spacing: 0.3px;
+      text-align: center; margin-bottom: 12px;
+    }
+    .inputs-row {
+      display: flex; align-items: flex-end; gap: 12px;
+      justify-content: center; flex-wrap: wrap;
+    }
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label, .input-group span {
+      font-size: 10px; color: #111827; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .input-group input {
+      padding: 7px 10px; border-radius: 6px;
+      border: 1.5px solid #6b7280; font-size: 13px;
+      font-family: ui-monospace, monospace; outline: none;
+      color: #111827; background: #fff;
+    }
+    .input-group input:focus { border-color: #1d4ed8; outline: 3px solid #1d4ed8; outline-offset: 2px; }
+    .color-row { display: flex; align-items: center; gap: 8px; }
+    .swatch {
+      width: 48px; height: 36px; border-radius: 6px;
+      border: 1.5px solid #6b7280;
+    }
+    .eyedropper-btn {
+      width: 36px; height: 36px; border-radius: 6px;
+      border: 1.5px solid #6b7280; background: #f9fafb;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
+    .eyedropper-btn:hover { background: #f3f4f6; }
+    .eyedropper-btn:focus { outline: 2px solid #3b82f6; }
+
+    .preview-box {
+      padding: 14px 0; border-bottom: 1px solid #e4e7ec;
+      text-align: center;
+    }
+    .preview-small { font-size: 12px; margin-bottom: 4px; }
+    .preview-large { font-size: 26px; font-weight: 800; }
+
+    .ratio-box {
+      text-align: center; padding: 14px 0;
+      border-bottom: 1px solid #e4e7ec; background: #f9fafb;
+      margin: 0 -20px; padding-left: 20px; padding-right: 20px;
+    }
+    .ratio-label {
+      font-size: 11px; font-weight: 700; color: #374151;
+      letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .ratio-value {
+      font-size: 56px; font-weight: 500; color: #111827;
+      line-height: 1; letter-spacing: -2px;
+    }
+
+    .criteria-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 0; border-bottom: 1px solid #e4e7ec;
+    }
+    .criteria-row label { font-size: 12px; font-weight: 600; color: #374151; white-space: nowrap; }
+    .criteria-row select {
+      flex: 1; font-size: 13px; padding: 6px 8px;
+      border: 1.5px solid #6b7280; border-radius: 6px;
+      background: #fff; color: #111827; outline: none; font-family: inherit;
+    }
+    .criteria-row select:focus {
+      outline: 3px solid #1d4ed8;
+      outline-offset: 2px;
+    }
+    .copy-btn {
+      width: 34px; height: 32px; border-radius: 6px;
+      border: 1.5px solid #6b7280; background: #fff;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .copy-btn:hover { background: #f3f4f6; }
+    .copy-btn:focus { outline: 2px solid #3b82f6; }
+    .copy-btn.copied { background: #dcfce7; }
+
+    .table-wrap { padding: 14px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #f3f4f6; padding: 9px 6px; text-align: center;
+      font-weight: 700; border: 1px solid #e5e7eb; color: #374151; font-size: 11px;
+    }
+    td { padding: 9px 6px; text-align: center; border: 1px solid #e5e7eb; font-size: 12px; }
+    td.label-cell { background: #f3f4f6; color: #111827; font-weight: 700; font-size: 13px; }
+    td.pass-cell { background: #dcfce7; color: #166534; font-weight: 700; font-size: 11px; letter-spacing: 1px; }
+    td.fail-cell { background: #7f1d1d; color: #fff; font-weight: 700; font-size: 11px; letter-spacing: 1px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span>Color Contrast Analyzer</span>
+</div>
+
+<div class="content">
+  <div class="section">
+    <div class="section-label">FOREGROUND COLOR</div>
+    <div class="inputs-row">
+      <div class="input-group">
+        <label for="fg-hex">Hex</label>
+        <input id="fg-hex" type="text" maxlength="7" value="#000000" style="width:96px" aria-label="Foreground hex"/>
+      </div>
+      <div class="input-group">
+        <label for="fg-rgb">rgb</label>
+        <input id="fg-rgb" type="text" value="0, 0, 0" style="width:106px" aria-label="Foreground RGB"/>
+      </div>
+      <div class="input-group">
+        <span>Color</span>
+        <div class="color-row">
+          <div class="swatch" id="fg-swatch" role="img" aria-label="Foreground color preview"></div>
+          <button class="eyedropper-btn" id="fg-eye" aria-label="Pick foreground color">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-label">BACKGROUND COLOR</div>
+    <div class="inputs-row">
+      <div class="input-group">
+        <label for="bg-hex">Hex</label>
+        <input id="bg-hex" type="text" maxlength="7" value="#FFFFFF" style="width:96px" aria-label="Background hex"/>
+      </div>
+      <div class="input-group">
+        <label for="bg-rgb">rgb</label>
+        <input id="bg-rgb" type="text" value="255, 255, 255" style="width:106px" aria-label="Background RGB"/>
+      </div>
+      <div class="input-group">
+        <span>Color</span>
+        <div class="color-row">
+          <div class="swatch" id="bg-swatch" role="img" aria-label="Background color preview"></div>
+          <button class="eyedropper-btn" id="bg-eye" aria-label="Pick background color">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="preview-box" id="preview-box">
+    <p class="preview-small" id="preview-small">Small sample text.</p>
+    <p class="preview-large" id="preview-large">Large sample text.</p>
+  </div>
+
+  <div class="ratio-box">
+    <div class="ratio-label">Contrast Ratio</div>
+    <div class="ratio-value" id="ratio-display" aria-live="polite" aria-atomic="true">—</div>
+  </div>
+
+  <div class="criteria-row">
+    <div style="display:flex;flex-direction:column;gap:4px;flex:1;">
+      <label for="criteria-select" style="font-size:11px;font-weight:600;color:#374151;letter-spacing:0.2px;text-transform:uppercase;">SUCCESS CRITERIA</label>
+      <select id="criteria-select" aria-label="Success Criteria"></select>
+    </div>
+    <div class="sr-only" aria-live="polite" id="criteria-announce"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+      <span style="font-size:11px;font-weight:600;color:#374151;letter-spacing:0.2px;text-transform:uppercase;">COPY</span>
+      <button class="copy-btn" id="copy-btn" aria-label="Copy to clipboard">
+        <svg id="copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table aria-label="WCAG 2.1 compliance results">
+      <thead>
+        <tr>
+          <th scope="col">WCAG Standard</th>
+          <th scope="col">Small Text (4.5:1)</th>
+          <th scope="col">Large Text, UI &amp; Graphics (3:1)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="label-cell">AA</td><td id="aa-small">—</td><td id="aa-large">—</td></tr>
+        <tr><td class="label-cell">AAA</td><td id="aaa-small">—</td><td id="aaa-large">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const CRITERIA = [
+  { label: "1.4.1 a - Focus Indicator (Background)", msg: "The focus indicator relies only on background color change and fails to meet the required color contrast ratio of 3:1 with the default color.", header: "Contrast Details", c1: "Background color in Focused state", c2: "Background color in Default state" },
+  { label: "1.4.1 a - Focus Indicator (Border)", msg: "The focus indicator relies only on border color change and fails to meet the required color contrast ratio of 3:1 with the default color.", header: "Contrast Details", c1: "Border color in Focused state", c2: "Border color in Default state" },
+  { label: "1.4.1 a - Focus Indicator (Text Color)", msg: "The focus indicator relies only on text color change and fails to meet the required color contrast ratio of 3:1 with the default color.", header: "Contrast Details", c1: "Text color on focused state", c2: "Text color in default state" },
+  { label: "1.4.1 b - Link Contrast", msg: "The link text for the above-mentioned elements lacks the required color contrast ratio of 3:1 with the adjacent text color.", header: "Contrast Details", c1: "Link text color", c2: "Surrounding text color" },
+  { label: "1.4.3 a - Regular Text", msg: "The above-mentioned elements lack the required color contrast ratio of 4.5:1 with the background color.", header: "Contrast Details", c1: "Foreground text color", c2: "Background color" },
+  { label: "1.4.3 a - Placeholder Text", msg: "The above-mentioned placeholder text lacks the required color contrast ratio of 4.5:1 with the background color.", header: "Contrast Details", c1: "Placeholder text color", c2: "Background color" },
+  { label: "1.4.3 a - Link or Button Text (Hover / Focus)", msg: "The above-mentioned elements on focus / hover lacks the required color contrast ratio of 4.5:1 with the background color.", header: "Contrast Details on hover/ on focus", c1: "Text color", c2: "Background color" },
+  { label: "1.4.3 a - Regular Text (Gradient)", msg: "The above-mentioned elements lack the required color contrast ratio of 4.5:1 with the gradient background color.", header: "Contrast Details", c1: "Foreground text color", c2: "Background (Gradient) color" },
+  { label: "1.4.3 b - Large Text", msg: "The above-mentioned elements lack the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details", c1: "Foreground text color", c2: "Background color" },
+  { label: "1.4.3 b - Large Link or Button Text (Hover / Focus)", msg: "The above-mentioned elements on hover/on focus lack the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details on hover/ on focus", c1: "Foreground text color", c2: "Background color" },
+  { label: "1.4.3 b - Large Text (Gradient)", msg: "The above-mentioned elements lack the required color contrast ratio of 3:1 with the gradient background.", header: "Contrast Details", c1: "Foreground text color", c2: "Background (Gradient) color" },
+  { label: "1.4.11 a - Visual Boundary (Inner)", msg: "The visual boundary of the above-mentioned elements lacks the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details", c1: "Visual boundary color", c2: "Inner adjacent color" },
+  { label: "1.4.11 a - Visual Boundary (Outer)", msg: "The visual boundary of the above-mentioned elements lacks the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details", c1: "Visual boundary color", c2: "Outer adjacent color" },
+  { label: "1.4.11 a - Visual Boundary (Toggle button)", msg: "The visual boundary of the above-mentioned elements lacks the required color contrast ratio of 3:1 with the background color.", header: null, c1: "Toggle Circle boundary color", c2: "Outer adjacent color", slider: true },
+  { label: "1.4.11 b - Focus Indicator (Inner)", msg: "The focus indicator for the above-mentioned elements lacks the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details", c1: "Focus indicator color", c2: "Inner adjacent color" },
+  { label: "1.4.11 b - Focus indicator on border (Inner and Outer)", msg: "The focus indicator for the above-mentioned elements lacks the required color contrast ratio of 3:1 with the inner and outer adjacent color.", header: "Contrast Details", c1: "Focus indicator color", c2: "Inner adjacent color", innerOuter: true },
+  { label: "1.4.11 b - Focus Indicator (Outer)", msg: "The focus indicator for the above-mentioned elements lacks the required color contrast ratio of 3:1 with the background color.", header: "Contrast Details", c1: "Focus indicator color", c2: "Outer adjacent color" },
+  { label: "1.4.11 b - Selected State", msg: "The selected state of the above-mentioned elements lacks the required color contrast ratio of 3:1 with the adjacent color.", header: "Contrast Details", c1: "Selected state color", c2: "Adjacent color" },
+  { label: "1.4.11 b - Icon on Hover / Focus", msg: "The above-mentioned icon on hover/ focus does not meet the required color contrast ratio of 3:1 with the background.", header: "Contrast Details on hover/ focus", c1: "Icon color", c2: "Adjacent background color" },
+  { label: "1.4.11 c - Icons", msg: "The above-mentioned icon element does not meet the required color contrast ratio of 3:1 with the background.", header: "Contrast Details", c1: "Icon color", c2: "Adjacent background color" },
+  { label: "1.4.11 c - Graphical Object", msg: "The above-mentioned graphical objects fail to meet the required 3:1 color contrast ratio with the background color.", header: "Contrast Details", c1: "Graphical object color", c2: "Adjacent color" },
+  { label: "General", msg: null, header: "Contrast Details", c1: "Foreground color", c2: "Background color" },
+];
+
+const sel = document.getElementById('criteria-select');
+CRITERIA.forEach((c,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=c.label; sel.appendChild(o); });
+sel.addEventListener('change',()=>{ document.getElementById('criteria-announce').textContent='Criteria: '+CRITERIA[sel.value].label+' selected'; });
+
+function hexToRgb(hex){hex=hex.replace(/^#/,'');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');const n=parseInt(hex,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
+function rgbToHex(r,g,b){return'#'+[r,g,b].map(v=>Math.max(0,Math.min(255,v)).toString(16).padStart(2,'0')).join('').toUpperCase();}
+function isValidHex(h){return/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test(h);}
+function isValidRgb(s){const p=s.split(',').map(x=>x.trim());return p.length===3&&p.every(v=>{const n=parseInt(v,10);return!isNaN(n)&&n>=0&&n<=255;});}
+function luminance({r,g,b}){const[lr,lg,lb]=[r,g,b].map(c=>{const s=c/255;return s<=0.04045?s/12.92:Math.pow((s+0.055)/1.055,2.4);});return 0.2126*lr+0.7152*lg+0.0722*lb;}
+
+// ✅ FIX: return raw float — no premature rounding
+function contrastRatio(h1,h2){const l1=luminance(hexToRgb(h1)),l2=luminance(hexToRgb(h2));const[lt,dk]=l1>l2?[l1,l2]:[l2,l1];return(lt+0.05)/(dk+0.05);}
+
+let fgHex='#000000',bgHex='#FFFFFF';
+
+function syncFg(hex){fgHex=hex.toUpperCase();const{r,g,b}=hexToRgb(fgHex);document.getElementById('fg-hex').value=fgHex;document.getElementById('fg-rgb').value=`${r}, ${g}, ${b}`;document.getElementById('fg-swatch').style.background=fgHex;updatePreview();updateRatio();}
+function syncBg(hex){bgHex=hex.toUpperCase();const{r,g,b}=hexToRgb(bgHex);document.getElementById('bg-hex').value=bgHex;document.getElementById('bg-rgb').value=`${r}, ${g}, ${b}`;document.getElementById('bg-swatch').style.background=bgHex;updatePreview();updateRatio();}
+function updatePreview(){document.getElementById('preview-box').style.background=isValidHex(bgHex)?bgHex:'#fff';document.getElementById('preview-small').style.color=isValidHex(fgHex)?fgHex:'#000';document.getElementById('preview-large').style.color=isValidHex(fgHex)?fgHex:'#000';}
+function updateRatio(){
+  if(isValidHex(fgHex)&&isValidHex(bgHex)){
+    const r=contrastRatio(fgHex,bgHex);
+    const display=(Math.floor(r*100)/100).toFixed(2);
+    document.getElementById('ratio-display').textContent=display+':1';
+    setCell('aa-small',r>=4.5);setCell('aa-large',r>=3);setCell('aaa-small',r>=7);setCell('aaa-large',r>=4.5);
+  }else{
+    document.getElementById('ratio-display').textContent='—';
+    ['aa-small','aa-large','aaa-small','aaa-large'].forEach(id=>{const td=document.getElementById(id);td.className='';td.textContent='—';});
+  }
+}
+function setCell(id,pass){const td=document.getElementById(id);td.className=pass?'pass-cell':'fail-cell';td.textContent=pass?'PASS':'FAIL';}
+
+document.getElementById('fg-hex').addEventListener('input',e=>{let v=e.target.value.toUpperCase();if(!v.startsWith('#'))v='#'+v;e.target.value=v;if(isValidHex(v))syncFg(v);});
+document.getElementById('bg-hex').addEventListener('input',e=>{let v=e.target.value.toUpperCase();if(!v.startsWith('#'))v='#'+v;e.target.value=v;if(isValidHex(v))syncBg(v);});
+document.getElementById('fg-rgb').addEventListener('input',e=>{if(isValidRgb(e.target.value)){const[r,g,b]=e.target.value.split(',').map(s=>parseInt(s.trim(),10));syncFg(rgbToHex(r,g,b));}});
+document.getElementById('bg-rgb').addEventListener('input',e=>{if(isValidRgb(e.target.value)){const[r,g,b]=e.target.value.split(',').map(s=>parseInt(s.trim(),10));syncBg(rgbToHex(r,g,b));}});
+
+async function pick(fn){if(!window.EyeDropper){alert('Use Chrome 95+ or Edge 95+.');return;}try{const r=await new EyeDropper().open();fn(r.sRGBHex);}catch(_){}}
+document.getElementById('fg-eye').addEventListener('click',()=>pick(syncFg));
+document.getElementById('bg-eye').addEventListener('click',()=>pick(syncBg));
+
+document.getElementById('copy-btn').addEventListener('click',()=>{
+  const c=CRITERIA[sel.value];
+  const ratio=document.getElementById('ratio-display').textContent;
+  let txt;
+  if(c.slider){
+    txt=`${c.msg}\n\nContrast Details\n${c.c1}: ${fgHex}\n${c.c2}: ${bgHex}\nContrast Ratio: ${ratio}\n\nContrast Details\nToggle Rectangular boundary color: \nOuter adjacent color: \nContrast Ratio: `;
+  } else if(c.innerOuter){
+    txt=`${c.msg}\n\nContrast Details\nFocus indicator color: ${fgHex}\nInner adjacent color: ${bgHex}\nContrast Ratio: ${ratio}\n\nContrast Details\nFocus indicator color: \nOuter adjacent color: \nContrast Ratio: `;
+  } else {
+    txt=c.msg?`${c.msg}\n\n${c.header}\n${c.c1}: ${fgHex}\n${c.c2}: ${bgHex}\nContrast Ratio: ${ratio}`:`${c.header}\n${c.c1}: ${fgHex}\n${c.c2}: ${bgHex}\nContrast Ratio: ${ratio}`;
+  }
+  navigator.clipboard.writeText(txt).catch(()=>{const ta=document.createElement('textarea');ta.value=txt;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);});
+  const btn=document.getElementById('copy-btn');btn.classList.add('copied');
+  btn.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+  setTimeout(()=>{btn.classList.remove('copied');btn.innerHTML=`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>`;},2000);
+});
+
+if('serviceWorker' in navigator){const sw=`const C='cca-v2',F=['./','/index.html','/logo.png'];self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'application/javascript'}))).catch(()=>{});}
+
+syncFg('#000000'); syncBg('#FFFFFF');
+</script>
+</body>
+</html>
